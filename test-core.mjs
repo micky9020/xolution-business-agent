@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {INVENTORY,diagnose,rankSuppliers,buildPlan,createDraft,parseCSV} from './core.mjs';
+let d=diagnose(INVENTORY);assert.equal(d.length,6);assert.equal(d[0].sku,'BX-101');
+const p=buildPlan(INVENTORY);assert.equal(p.total,597.86);assert.equal(p.remaining,2.14);
+assert.equal(p.lines.length,3);assert.equal(p.shortfalls,2);
+assert.equal(buildPlan(INVENTORY,{budget:0}).total,0);
+assert.throws(()=>createDraft(p,false));assert.equal(createDraft(p,true).transmitted,false);
+assert.throws(()=>rankSuppliers('__proto__'));
+assert.throws(()=>parseCSV('sku,stock,daily\nBX-101,2,0'));
+const m=JSON.parse(readFileSync(new URL('./agent-manifest.json',import.meta.url)));
+const n=JSON.parse(readFileSync(new URL('./xolution_business_agent.hocon',import.meta.url)));
+assert.equal(m.networks[0].front_man,n.tools[0].name);
+assert.equal(m.llm_router.mock,false);
+assert.equal(m.peer_policy.mode,'closed');
+for(const a of m.actions.agentTools)assert(n.tools.some(t=>t.tools.includes('website_'+a)));
+assert(n.tools.find(t=>t.name==='procurement_planner').tools.includes('website_stage_purchase_draft'));
+console.log('PASS core calculations, budget, refusal, descriptor consistency, agent tool scope');

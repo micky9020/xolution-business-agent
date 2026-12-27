@@ -1,0 +1,81 @@
+{
+  "brand": "Xolution Business Agent",
+  "networks": [
+    {
+      "name": "xolution_business_agent",
+      "front_man": "business_coordinator",
+      "hocon": "./xolution_business_agent.network.json",
+      "description": "Analyze fictional stock, compare suppliers, plan replenishment, and approve a local simulated purchase draft.",
+      "tags": [
+        "agentified-website",
+        "inventory",
+        "procurement"
+      ],
+      "sample_queries": [
+        "Which sample items are below their reorder threshold?",
+        "Compare suppliers for BX-101.",
+        "Build a reorder plan with my current page budget.",
+        "Create a simulated purchase draft.",
+        "Can you actually send a purchase order or charge my card?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "No outbound peer or MCP calls in this version. No visitor edits are exposed across origins."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "xolution_business_agent",
+    "front_man": "business_coordinator",
+    "available": false,
+    "reason": "Static site; public MCP facade not hosted."
+  },
+  "theme": {
+    "primary": "#007f78"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "xolution_business_agent",
+        "front_man": "business_coordinator",
+        "aliases": [
+          "xolution_business_agent",
+          "business_coordinator"
+        ],
+        "url": "xolution_business_agent"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "read_inventory",
+      "rank_suppliers",
+      "build_reorder_plan",
+      "stage_purchase_draft"
+    ]
+  }
+}

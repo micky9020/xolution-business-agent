@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Xolution Business Agent: traceable inventory and procurement planning with user-controlled AI.">
+<title>Xolution Business Agent | Open Agentic Web</title>
+<link rel="agent-manifest" href="agent-manifest.json">
+<link rel="stylesheet" href="assistant.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<header>
+ <a class="brand" href="./"><span class="logo">X</span><span>XOLUTION<span class="brand-sub">BUSINESS AGENT</span></span></a>
+ <div class="top-right"><span class="live-dot"></span> Open agentic prototype · simulated data <button class="secondary" id="reset">Reset demo</button></div>
+</header>
+<main>
+ <section class="intro"><div><div class="eyebrow">INVENTORY & PROCUREMENT</div><h1>Replenish smarter.<br>Stay in control.</h1><p>Turn inventory signals into a purchase plan with transparent supplier scoring and explicit human approval.</p></div><div class="intro-action"><button id="run" class="primary">Analyze & plan <span>→</span></button><span>Local analysis · no model key needed</span></div></section>
+ <div class="metrics" aria-label="Inventory summary">
+  <div class="metric"><span>SKUs monitored</span><strong id="kpi-skus">—</strong><span class="muted">Live demo records</span></div>
+  <div class="metric"><span>Items below reorder point</span><strong id="kpi-risk" class="amber">—</strong><span class="muted">Lead time + safety coverage</span></div>
+  <div class="metric"><span>Proposed spend</span><strong id="kpi-spend">—</strong><span class="muted">USD · not charged</span></div>
+  <div class="metric"><span>Budget remaining</span><strong id="kpi-budget" class="teal">—</strong><span class="muted">After proposed order</span></div>
+ </div>
+ <div class="columns">
+  <section class="card"><div class="section-head"><div><h2>Inventory pulse</h2><p>Edit today's stock or import the sample CSV format.</p></div><label class="secondary file-label">Import CSV<input id="csv" type="file" accept=".csv,text/csv"></label></div>
+   <div class="table-wrap"><table><thead><tr><th>SKU / Item</th><th>Stock</th><th>Daily use</th><th>Coverage</th><th>Status</th></tr></thead><tbody id="inventory"></tbody></table></div>
+   <div class="foot"><a href="sample-inventory.csv" download>Download CSV template</a><span id="csv-status" role="status"></span></div>
+  </section>
+  <section class="card constraints"><div class="section-head"><div><h2>Planning constraints</h2><p>Set the limits your agents must respect.</p></div></div>
+   <label>Budget (USD)<input id="budget" type="number" min="0" max="1000000" step="1" value="600"></label>
+   <label>Planning horizon <span id="horizon-label">14 days</span><input id="horizon" type="range" min="1" max="60" value="14"></label>
+   <label>Safety buffer <span id="safety-label">3 days</span><input id="safety" type="range" min="0" max="14" value="3"></label>
+   <div class="notice">Supplier score: 40% price · 35% delivery speed · 25% reliability. Quotes are fictional.</div>
+  </section>
+ </div>
+ <section class="card"><div class="section-head"><div><h2>Reorder plan</h2><p id="plan-subtitle">Run the planner to see purchase recommendations.</p></div><button id="draft" class="primary" disabled>Review purchase draft</button></div>
+  <div id="plan-empty" class="empty">No plan generated yet. Start with Analyze & plan.</div>
+  <div id="plan-area" hidden><div class="table-wrap"><table><thead><tr><th>Item</th><th>Supplier</th><th>Coverage</th><th>Qty</th><th>Unit price</th><th>Subtotal</th><th>Unfunded</th></tr></thead><tbody id="plan-lines"></tbody></table></div><div class="foot"><span id="plan-note"></span><strong id="plan-total"></strong></div></div>
+  <div id="draft-result" hidden class="success" role="status"></div>
+ </section>
+ <div class="columns">
+  <section class="card"><div class="section-head"><div><h2>Agent workspace</h2><p>Inspect the steps taken to reach a decision.</p></div><span class="pill">On-device demo</span></div>
+   <div class="agent-list"><div><b>01</b><span><strong>Coordinator</strong><small>Routes requests and checks limits</small></span></div><div><b>02</b><span><strong>Inventory analyst</strong><small>Diagnoses stock and demand</small></span></div><div><b>03</b><span><strong>Supplier analyst</strong><small>Ranks fictional quotes</small></span></div><div><b>04</b><span><strong>Procurement planner</strong><small>Builds a constrained draft</small></span></div></div>
+   <ol id="trace" class="trace" aria-live="polite"><li>Ready for analysis.</li></ol>
+  </section>
+  <section class="card chat-card"><div class="section-head"><div><h2>Guided local demo</h2><p>Rule-based help without any external model or key.</p></div></div>
+   <div class="chat" id="chat" role="log" aria-live="polite"><p class="message">Try “What stock is at risk?”, “Compare suppliers for BX-101”, or “Build a reorder plan”.</p></div>
+   <form id="ask" class="ask"><input id="question" maxlength="1000" placeholder="Ask about stock or purchasing…" aria-label="Your request" required><button class="primary" type="submit" id="send">Send</button></form>
+  </section>
+ </div>
+ <section class="card" id="assistant">
+  <div class="section-head"><div><h2>Connected AI assistant</h2><p>Runs the public agent network in your browser using the model provider you choose. Model requests may incur charges; choose a free model or use the guided demo above for free. Use fictional data only.</p></div></div>
+  <p id="assistant-status" role="status">Connecting to the assistant…</p>
+  <div id="agent-app">
+   <div data-ns-slot="header"></div><div data-ns-slot="settings"></div>
+   <div class="agent-mount-grid"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
+  </div>
+ </section>
+ <footer><span>APPXOLUTION · Business Agent v0.2</span><span><a href="agent-manifest.json">Agent manifest</a> · <a href="xolution_business_agent.network.json">Network JSON</a> · Fictional data, no live orders</span></footer>
+</main>
+</div>
+<dialog id="approval"><h2>Confirm simulated purchase draft</h2><p id="approval-info"></p><p>Nothing is sent to a supplier. No payment is collected.</p><div class="dialog-actions"><button id="cancel-draft" class="secondary">Cancel</button><button id="accept-draft" class="primary">Confirm draft</button></div></dialog>
+<script type="module" src="app.mjs"></script>
+<script type="module" src="site.js"></script>
+</body>
+</html>
