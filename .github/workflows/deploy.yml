@@ -12,6 +12,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    outputs:
+      upstream_ref: ${{ steps.assemble.outputs.upstream_ref }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,6 +30,7 @@ jobs:
       - name: Test original business logic
         run: node test-core.mjs
       - name: Assemble unchanged reference runtime and public files
+        id: assemble
         run: |
           set -euo pipefail
           mkdir -p dist
@@ -36,6 +39,7 @@ jobs:
           cp -R "$SKILL/runtime" dist/runtime
           cp "$SKILL/templates/assistant.css" dist/assistant.css
           git -C upstream rev-parse HEAD > dist/upstream-revision.txt
+          echo "upstream_ref=$(cat dist/upstream-revision.txt)" >> "$GITHUB_OUTPUT"
           node "$SKILL/scripts/build_network.mjs" dist/xolution_business_agent.hocon --manifest dist/agent-manifest.json
           node "$SKILL/scripts/build_network.mjs" dist/xolution_business_agent.hocon --manifest dist/agent-manifest.json --check
       - name: Official browser and network checks (no paid model requests)
@@ -48,7 +52,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
-          include-hidden-files: true
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -63,3 +66,32 @@ jobs:
       - name: Deploy validated static site
         id: deployment
         uses: actions/deploy-pages@v4
+  verify_public:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          ref: ${{ needs.build.outputs.upstream_ref }}
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify deployed revision and public HTTPS conformance (no model requests)
+        env:
+          PUBLIC_URL: https://micky9020.github.io/xolution-business-agent/
+          EXPECTED_REF: ${{ needs.build.outputs.upstream_ref }}
+        run: |
+          set -euo pipefail
+          for i in {1..20}; do
+            actual=$(curl -fsS "${PUBLIC_URL}upstream-revision.txt" || true)
+            if [ "$actual" = "$EXPECTED_REF" ]; then break; fi
+            sleep 3
+          done
+          test "$actual" = "$EXPECTED_REF"
+          node upstream/conformance/check_site.mjs "$PUBLIC_URL" --scripted-only
