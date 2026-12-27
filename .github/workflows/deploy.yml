@@ -1,0 +1,65 @@
+name: Build, validate and publish Xolution
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: xolution-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          ref: main
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test original business logic
+        run: node test-core.mjs
+      - name: Assemble unchanged reference runtime and public files
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp index.html style.css app.mjs core.mjs site.js site-actions.js agent-manifest.json links.json xolution_business_agent.hocon sample-inventory.csv LICENSE dist/
+          SKILL=upstream/skills/agentify-website
+          cp -R "$SKILL/runtime" dist/runtime
+          cp "$SKILL/templates/assistant.css" dist/assistant.css
+          git -C upstream rev-parse HEAD > dist/upstream-revision.txt
+          node "$SKILL/scripts/build_network.mjs" dist/xolution_business_agent.hocon --manifest dist/agent-manifest.json
+          node "$SKILL/scripts/build_network.mjs" dist/xolution_business_agent.hocon --manifest dist/agent-manifest.json --check
+      - name: Official browser and network checks (no paid model requests)
+        run: |
+          set -euo pipefail
+          node upstream/skills/agentify-website/scripts/serve_site.mjs dist --host 127.0.0.1 --port 8080 > server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8080/agent-manifest.json >/dev/null && break; sleep 1; done
+          node upstream/conformance/check_site.mjs http://127.0.0.1:8080/ --local-site --scripted-only
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+          include-hidden-files: true
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy validated static site
+        id: deployment
+        uses: actions/deploy-pages@v4
