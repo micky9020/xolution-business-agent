@@ -17,3 +17,12 @@ Source: https://github.com/cognizant-ai-labs/agentic-web
 
 ## Business logic
 Coverage = stock / average daily usage. Reorder threshold = demand × (supplier lead time + safety days). Replenishment targets the planning horizon plus lead time and buffer. Simulated supplier score uses price (40%), lead speed (35%), and reliability (25%). Allocation gives priority to the lowest stock coverage and never exceeds the budget. Unfunded units are shown. This is a heuristic, not global optimization; it excludes taxes, transport, supplier minimums, volatility, existing purchase orders, and actual market prices.
+
+
+## Verified deployment evidence
+
+Public demo: https://micky9020.github.io/xolution-business-agent/
+
+On December 27, 2026, GitHub Actions run #2 completed successfully on commit 23a9616: build, deployment and `verify_public`. Evidence: https://github.com/micky9020/xolution-business-agent/actions/runs/52182511959 . This records that workflow result, not a claim of certification or successful execution against every model provider.
+
+Published video walkthrough: https://youtu.be/ynBQHIA5g0A (December 27, 2026). All procurement remains simulated.
