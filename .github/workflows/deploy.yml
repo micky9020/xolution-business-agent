@@ -29,12 +29,14 @@ jobs:
           node-version: '24'
       - name: Test original business logic
         run: node test-core.mjs
+      - name: Test scenario laboratory
+        run: node test-stress.mjs
       - name: Assemble unchanged reference runtime and public files
         id: assemble
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp index.html style.css app.mjs core.mjs site.js site-actions.js agent-manifest.json links.json xolution_business_agent.hocon sample-inventory.csv LICENSE dist/
+          cp index.html style.css app.mjs core.mjs site.js site-actions.js agent-manifest.json links.json xolution_business_agent.hocon sample-inventory.csv LICENSE stress-lab.html stress.mjs BEYOND_TOMORROW.md Xolution_Business_Agent_Beyond_Tomorrow.pptx dist/
           SKILL=upstream/skills/agentify-website
           cp -R "$SKILL/runtime" dist/runtime
           cp "$SKILL/templates/assistant.css" dist/assistant.css
@@ -94,4 +96,6 @@ jobs:
             sleep 3
           done
           test "$actual" = "$EXPECTED_REF"
+          curl -fsS "${PUBLIC_URL}stress-lab.html" >/dev/null
+          curl -fsS "${PUBLIC_URL}stress.mjs" >/dev/null
           node upstream/conformance/check_site.mjs "$PUBLIC_URL" --scripted-only
